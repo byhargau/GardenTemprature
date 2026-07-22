@@ -47,7 +47,7 @@ jobs:
 
       # 1) Build locally first so we can scan BEFORE anything is pushed.
       - name: Build (load for scanning)
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
@@ -85,7 +85,7 @@ jobs:
       # 2) Push (buildx reuses the cached layers from the build above).
       - name: Push to ECR
         id: push
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@v7
         with:
           context: ${{ inputs.context }}
           file: ${{ inputs.dockerfile }}
