@@ -1,0 +1,9 @@
+# DEV overlay — frontend.
+image:
+  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-frontend
+  tag: dev-latest
+route:
+  host: garden-dev.example.com
+autoscaling:
+  minReplicas: 1
+  maxReplicas: 2

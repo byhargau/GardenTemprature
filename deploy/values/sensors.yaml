@@ -1,0 +1,25 @@
+# Garden Sensors (software stand-in) — base values for the 'app' chart.
+# In real gardens the ESP32 firmware posts directly; this Deployment is the
+# dev/test source of data in-cluster.
+nameOverride: sensors
+service:
+  enabled: false
+route:
+  enabled: false
+
+env:
+  - name: BACKEND_URL
+    value: http://backend:8080
+  - name: INTERVAL_SECONDS
+    value: "60"
+
+# Device API key (owning user) injected from AWS Secrets Manager as env API_KEY.
+externalSecret:
+  enabled: true
+  data:
+    - secretKey: API_KEY
+      remoteRef: { key: garden/sensors, property: device-api-key }
+
+resources:
+  requests: { cpu: 25m, memory: 32Mi }
+  limits: { cpu: 100m, memory: 64Mi }

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: app
+description: Generic workload chart (Deployment/Service/Route/HPA) reused by the
+  backend, frontend, sensors and grafana components.
+type: application
+version: 0.1.0
+appVersion: "1.0.0"

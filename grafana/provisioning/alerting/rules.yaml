@@ -1,0 +1,73 @@
+apiVersion: 1
+
+# Grafana monitors TimescaleDB directly (bypassing the Spring Boot API) and
+# fires phone notifications when any zone hits frost or heat-stress thresholds.
+groups:
+  - orgId: 1
+    name: Garden Thermal Alerts
+    folder: Garden
+    interval: 1m
+    rules:
+      - uid: garden-frost-risk
+        title: Frost Risk (below 10C)
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: frost
+        annotations:
+          summary: "FROST RISK: a garden zone averaged below 10C in the last 10 min."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: timescaledb
+            model:
+              refId: A
+              datasource: { type: postgres, uid: timescaledb }
+              format: table
+              rawSql: >
+                SELECT z.name AS zone, s.zone_id, avg(s.temperature) AS temp
+                FROM surface_temperatures s JOIN zones z ON z.id = s.zone_id
+                WHERE s.time > now() - INTERVAL '10 minutes'
+                GROUP BY z.name, s.zone_id
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: lt, params: [10] }
+
+      - uid: garden-heat-stress
+        title: Heat Stress (above 28C)
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: OK
+        labels:
+          severity: heat
+        annotations:
+          summary: "HEAT STRESS: a garden zone averaged above 28C in the last 10 min."
+        data:
+          - refId: A
+            relativeTimeRange: { from: 600, to: 0 }
+            datasourceUid: timescaledb
+            model:
+              refId: A
+              datasource: { type: postgres, uid: timescaledb }
+              format: table
+              rawSql: >
+                SELECT z.name AS zone, s.zone_id, avg(s.temperature) AS temp
+                FROM surface_temperatures s JOIN zones z ON z.id = s.zone_id
+                WHERE s.time > now() - INTERVAL '10 minutes'
+                GROUP BY z.name, s.zone_id
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions:
+                - evaluator: { type: gt, params: [28] }

@@ -1,0 +1,7 @@
+apiVersion: v2
+name: timescaledb
+description: Self-managed PostgreSQL + TimescaleDB (StatefulSet + PVC) plus an
+  Argo pre-sync migration Job that applies the schema.
+type: application
+version: 0.1.0
+appVersion: "2.15.1-pg16"

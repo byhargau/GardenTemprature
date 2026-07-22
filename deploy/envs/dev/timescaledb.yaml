@@ -1,0 +1,8 @@
+# DEV overlay — timescaledb (uses the timescaledb chart, not the app chart).
+persistence:
+  size: 10Gi
+migration:
+  enabled: true
+  image:
+    repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-db-migrate
+    tag: dev-latest

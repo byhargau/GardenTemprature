@@ -1,0 +1,84 @@
+# Defaults for the generic app chart. Components override via their own values
+# and the per-env overlays in deploy/envs/<env>/values.yaml.
+
+nameOverride: ""
+replicaCount: 1
+
+image:
+  repository: ""            # e.g. 123456789012.dkr.ecr.eu-central-1.amazonaws.com/garden-backend
+  tag: "latest"             # CI bumps this per env (git SHA)
+  pullPolicy: IfNotPresent
+
+# Kind of workload: Deployment (default) or CronJob (used by sensors if desired).
+kind: Deployment
+
+containerPort: 8080
+service:
+  enabled: true
+  port: 80
+  targetPort: 8080
+
+# OpenShift Route (set enabled: true for externally-reachable components).
+route:
+  enabled: false
+  host: ""
+  tls: true
+
+env: []                     # list of {name, value}
+envFrom: []                 # list of {secretRef|configMapRef: {name}}
+
+# Plain config rendered into a ConfigMap and exposed via envFrom.
+config: {}
+
+# External Secrets Operator: pull secrets from AWS Secrets Manager.
+externalSecret:
+  enabled: false
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  data: []                  # list of {secretKey, remoteRef: {key, property}}
+
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi
+
+livenessProbe: {}
+readinessProbe: {}
+
+autoscaling:
+  enabled: false
+  minReplicas: 1
+  maxReplicas: 5
+  targetCPUUtilizationPercentage: 70
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
+
+# Runtime hardening (OpenShift restricted-v2 compatible). UID is intentionally
+# left unset so the platform SCC assigns one from the namespace range.
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: false
+  capabilities:
+    drop: ["ALL"]
+
+# Optional NetworkPolicy. When enabled, only the listed sources may reach this
+# workload on its container port (default-deny for everything else).
+networkPolicy:
+  enabled: false
+  ingressFrom: []   # e.g. [{ podSelector: { matchLabels: { app.kubernetes.io/name: frontend } } }]
+
+serviceAccount:
+  create: true
+  name: ""
+  annotations: {}           # e.g. eks.amazonaws.com/role-arn for IRSA

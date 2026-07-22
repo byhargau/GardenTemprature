@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GardenThermal — Zonal Temperature Platform</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="leaf">🌱</span>
+      <span>GardenThermal</span>
+    </div>
+    <div class="topbar-right">
+      <span class="auth-status" id="authStatus"></span>
+      <a class="grafana-link" id="grafanaLink" href="#" target="_blank" rel="noreferrer">Open Grafana Dashboards ↗</a>
+      <button class="btn ghost" id="logoutBtn" hidden>Log out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <h1>Zonal Temperature Tracking for Your Garden</h1>
+      <p>Register or log in to manage your own garden surfaces and stream sensor data.
+         Each account sees only its own zones and readings.</p>
+      <div class="legend">
+        <span class="chip blue">&lt; 10°C · Frost Risk</span>
+        <span class="chip green">10–28°C · Optimal</span>
+        <span class="chip red">&gt; 28°C · Heat Stress</span>
+      </div>
+    </section>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="login">Log in</button>
+      <button class="tab" data-tab="register">Register</button>
+      <button class="tab" data-tab="profile" data-auth="true">My Profile</button>
+      <button class="tab" data-tab="zones" data-auth="true">Zones</button>
+      <button class="tab" data-tab="reading" data-auth="true">Send Reading</button>
+    </nav>
+
+    <!-- Login -->
+    <section class="panel active" id="tab-login">
+      <h2>Log in</h2>
+      <form id="loginForm" class="form">
+        <label>Username *
+          <input name="username" type="text" required placeholder="username" />
+        </label>
+        <label>Password *
+          <input name="password" type="password" required placeholder="your password" />
+        </label>
+        <button type="submit" class="btn primary">Log in</button>
+      </form>
+      <div class="result" id="loginResult"></div>
+      <p class="hint">Demo login: <strong>demo</strong> / <strong>demo12345</strong></p>
+    </section>
+
+    <!-- Register -->
+    <section class="panel" id="tab-register">
+      <h2>Create your account</h2>
+      <form id="registerForm" class="form">
+        <label>Full name
+          <input name="fullName" type="text" placeholder="Ada Lovelace" />
+        </label>
+        <label>Username *
+          <input name="username" type="text" required minlength="3" placeholder="ada" />
+        </label>
+        <label>Email *
+          <input name="email" type="email" required placeholder="ada@example.com" />
+        </label>
+        <label>Password *
+          <input name="password" type="password" required minlength="8" placeholder="min. 8 characters" />
+        </label>
+        <button type="submit" class="btn primary">Register</button>
+      </form>
+      <div class="result" id="registerResult"></div>
+    </section>
+
+    <!-- My Profile -->
+    <section class="panel" id="tab-profile">
+      <h2>My Profile</h2>
+      <div class="zone-grid" id="profileView"></div>
+      <form id="profileForm" class="form">
+        <div class="editing-badge">Update my account</div>
+        <label>Email
+          <input name="email" type="email" placeholder="new email" />
+        </label>
+        <label>Full name
+          <input name="fullName" type="text" placeholder="full name" />
+        </label>
+        <label>New password (leave blank to keep)
+          <input name="password" type="password" minlength="8" placeholder="min. 8 characters" />
+        </label>
+        <button type="submit" class="btn primary">Save changes</button>
+      </form>
+      <div class="result" id="profileResult"></div>
+    </section>
+
+    <!-- Zones -->
+    <section class="panel" id="tab-zones">
+      <h2>My Garden Zones</h2>
+      <form id="zoneForm" class="form inline">
+        <input type="hidden" name="id" />
+        <input name="name" type="text" required placeholder="Zone name (e.g. Tomato Bed North)" />
+        <input name="surfaceType" type="text" placeholder="Surface type (e.g. raised-bed)" />
+        <input name="description" type="text" placeholder="Description" />
+        <button type="submit" class="btn primary" id="zoneSubmitBtn">Add zone</button>
+        <button type="button" class="btn ghost" id="cancelZoneEdit" hidden>Cancel</button>
+      </form>
+      <div class="result" id="zoneResult"></div>
+      <div class="zone-grid" id="zoneList"></div>
+    </section>
+
+    <!-- Reading -->
+    <section class="panel" id="tab-reading">
+      <h2>Send a Sensor Reading</h2>
+      <form id="readingForm" class="form inline">
+        <select name="zoneId" id="readingZone" required></select>
+        <input name="temperature" type="number" step="0.1" required placeholder="Temperature °C" />
+        <input name="sensorId" type="text" placeholder="Sensor id (optional)" />
+        <button type="submit" class="btn primary">Send</button>
+      </form>
+      <div class="result" id="readingResult"></div>
+      <p class="hint">Readings stream into TimescaleDB and appear on the Grafana dashboards within a minute.</p>
+    </section>
+  </main>
+
+  <footer class="footer">Multi-tier: Frontend → Spring Boot (JPA) → PostgreSQL + TimescaleDB · Grafana reads SQL directly</footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

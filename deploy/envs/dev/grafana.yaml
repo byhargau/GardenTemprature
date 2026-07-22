@@ -1,0 +1,6 @@
+# DEV overlay — grafana.
+image:
+  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-grafana
+  tag: dev-latest
+route:
+  host: grafana-dev.example.com

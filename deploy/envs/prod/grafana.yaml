@@ -1,0 +1,6 @@
+# PROD overlay — grafana.
+image:
+  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-grafana
+  tag: "1.0.0"
+route:
+  host: grafana.example.com

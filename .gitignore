@@ -1,0 +1,29 @@
+# Env / secrets
+.env
+
+# Java / Maven
+backend/target/
+*.class
+
+# Local runtime data (H2 file DB from the local profile)
+backend/data/
+
+# Vendored / downloaded toolchains and build logs (not source)
+tools/apache-maven-*/
+tools/*.zip
+tools/*.log
+
+# PlatformIO build output & vendored firmware libs
+firmware/.pio/
+
+# Scratch / probe files
+dockerprobe.txt
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,41 @@
+# Grafana (provisioning baked into the image) — base values for the 'app' chart.
+nameOverride: grafana
+containerPort: 3000
+service:
+  enabled: true
+  port: 3000
+  targetPort: 3000
+route:
+  enabled: true
+  tls: true
+
+config:
+  GF_DB_NAME: garden
+  GF_USERS_ALLOW_SIGN_UP: "false"
+
+externalSecret:
+  enabled: true
+  data:
+    - secretKey: GF_SECURITY_ADMIN_PASSWORD
+      remoteRef: { key: garden/grafana, property: admin-password }
+    - secretKey: GF_DB_USER
+      remoteRef: { key: garden/timescaledb, property: username }
+    - secretKey: GF_DB_PASSWORD
+      remoteRef: { key: garden/timescaledb, property: password }
+    - secretKey: TELEGRAM_BOT_TOKEN
+      remoteRef: { key: garden/alerts, property: telegram-bot-token }
+    - secretKey: TELEGRAM_CHAT_ID
+      remoteRef: { key: garden/alerts, property: telegram-chat-id }
+    - secretKey: DISCORD_WEBHOOK_URL
+      remoteRef: { key: garden/alerts, property: discord-webhook-url }
+    - secretKey: ALERT_EMAIL
+      remoteRef: { key: garden/alerts, property: alert-email }
+
+readinessProbe:
+  httpGet: { path: /api/health, port: http }
+  initialDelaySeconds: 15
+  periodSeconds: 10
+
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { cpu: 500m, memory: 512Mi }

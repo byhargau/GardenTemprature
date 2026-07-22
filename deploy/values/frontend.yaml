@@ -1,0 +1,25 @@
+# Frontend (nginx static + /api proxy) — base values for the 'app' chart.
+nameOverride: frontend
+containerPort: 80
+service:
+  enabled: true
+  port: 80
+  targetPort: 80
+route:
+  enabled: true           # public entry point
+  tls: true
+
+readinessProbe:
+  httpGet: { path: /, port: http }
+  initialDelaySeconds: 5
+  periodSeconds: 10
+
+resources:
+  requests: { cpu: 50m, memory: 64Mi }
+  limits: { cpu: 250m, memory: 128Mi }
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70

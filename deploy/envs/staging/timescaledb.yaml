@@ -1,0 +1,8 @@
+# STAGING overlay — timescaledb.
+persistence:
+  size: 20Gi
+migration:
+  enabled: true
+  image:
+    repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-db-migrate
+    tag: staging-latest

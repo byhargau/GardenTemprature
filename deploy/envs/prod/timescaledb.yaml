@@ -1,0 +1,11 @@
+# PROD overlay — timescaledb.
+persistence:
+  size: 100Gi
+resources:
+  requests: { cpu: "1", memory: 2Gi }
+  limits: { cpu: "4", memory: 8Gi }
+migration:
+  enabled: true
+  image:
+    repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-db-migrate
+    tag: "1.0.0"

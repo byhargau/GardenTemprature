@@ -1,0 +1,22 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: garden
+  namespace: openshift-gitops
+spec:
+  description: GardenThermal application project
+  sourceRepos:
+    - https://github.com/your-org/tempraturews.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: garden-dev
+    - server: https://kubernetes.default.svc
+      namespace: garden-staging
+    - server: https://kubernetes.default.svc
+      namespace: garden-prod
+  clusterResourceWhitelist:
+    - group: ""
+      kind: Namespace
+  namespaceResourceWhitelist:
+    - group: "*"
+      kind: "*"

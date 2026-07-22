@@ -1,0 +1,26 @@
+# Bootstrap "app of apps": point Argo CD at this directory once, and it will
+# manage the AppProject + ApplicationSet (which in turn manage every
+# component in every environment).
+#
+#   oc apply -f deploy/argocd/root.yaml
+#
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: garden-bootstrap
+  namespace: openshift-gitops
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/your-org/tempraturews.git
+    targetRevision: main
+    path: deploy/argocd
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: openshift-gitops
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - CreateNamespace=false

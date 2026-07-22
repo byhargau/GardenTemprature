@@ -1,0 +1,10 @@
+# PROD overlay — backend. Promote by setting a pinned release tag (immutable).
+image:
+  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-backend
+  tag: "1.0.0"
+env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: "default"
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 10

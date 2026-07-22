@@ -1,0 +1,9 @@
+# PROD overlay — frontend.
+image:
+  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-frontend
+  tag: "1.0.0"
+route:
+  host: garden.example.com
+autoscaling:
+  minReplicas: 3
+  maxReplicas: 6

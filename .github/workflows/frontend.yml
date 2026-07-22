@@ -1,0 +1,38 @@
+name: frontend
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'frontend/**'
+      - 'deploy/charts/app/**'
+      - '.github/workflows/frontend.yml'
+      - '.github/workflows/_build-push.yml'
+  pull_request:
+    paths:
+      - 'frontend/**'
+
+permissions:
+  contents: write
+  id-token: write
+  security-events: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate image builds
+        run: docker build -f frontend/Dockerfile frontend
+
+  image:
+    if: github.event_name == 'push'
+    needs: verify
+    uses: ./.github/workflows/_build-push.yml
+    with:
+      component: frontend
+      context: frontend
+      dockerfile: frontend/Dockerfile
+      ecr_repo: garden-frontend
+      env_name: dev
+    secrets: inherit

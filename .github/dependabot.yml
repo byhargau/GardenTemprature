@@ -1,0 +1,27 @@
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /backend
+    schedule: { interval: weekly }
+    open-pull-requests-limit: 5
+    labels: [dependencies, backend]
+
+  - package-ecosystem: pip
+    directory: /sensors
+    schedule: { interval: weekly }
+    labels: [dependencies, sensors]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule: { interval: weekly }
+    labels: [dependencies, ci]
+
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+      - /sensors
+      - /grafana
+      - /db
+    schedule: { interval: weekly }
+    labels: [dependencies, docker]

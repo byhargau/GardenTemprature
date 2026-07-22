@@ -1,0 +1,101 @@
+# Two ApplicationSets keep the manifests valid YAML (ApplicationSet templating
+# substitutes string values only; it cannot conditionally add/remove keys such
+# as syncPolicy.automated). So auto-synced envs and the manual-sync prod env are
+# separate sets that share the same component matrix.
+
+# --- dev + staging: auto-synced ------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: garden-auto
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - { component: backend,     chart: deploy/charts/app }
+                - { component: frontend,    chart: deploy/charts/app }
+                - { component: sensors,     chart: deploy/charts/app }
+                - { component: grafana,     chart: deploy/charts/app }
+                - { component: timescaledb, chart: deploy/charts/timescaledb }
+          - list:
+              elements:
+                - { env: dev,     namespace: garden-dev }
+                - { env: staging, namespace: garden-staging }
+  template:
+    metadata:
+      name: '{{.component}}-{{.env}}'
+      labels:
+        garden.component: '{{.component}}'
+        garden.env: '{{.env}}'
+    spec:
+      project: garden
+      sources:
+        - repoURL: &repo https://github.com/your-org/tempraturews.git
+          targetRevision: main
+          ref: values
+        - repoURL: *repo
+          targetRevision: main
+          path: '{{.chart}}'
+          helm:
+            valueFiles:
+              - '$values/deploy/values/{{.component}}.yaml'
+              - '$values/deploy/envs/{{.env}}/{{.component}}.yaml'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ApplyOutOfSyncOnly=true
+---
+# --- prod: manual (promotion) sync --------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: garden-prod
+  namespace: openshift-gitops
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - { component: backend,     chart: deploy/charts/app }
+          - { component: frontend,    chart: deploy/charts/app }
+          - { component: sensors,     chart: deploy/charts/app }
+          - { component: grafana,     chart: deploy/charts/app }
+          - { component: timescaledb, chart: deploy/charts/timescaledb }
+  template:
+    metadata:
+      name: '{{.component}}-prod'
+      labels:
+        garden.component: '{{.component}}'
+        garden.env: prod
+    spec:
+      project: garden
+      sources:
+        - repoURL: &repoProd https://github.com/your-org/tempraturews.git
+          targetRevision: main
+          ref: values
+        - repoURL: *repoProd
+          targetRevision: main
+          path: '{{.chart}}'
+          helm:
+            valueFiles:
+              - '$values/deploy/values/{{.component}}.yaml'
+              - '$values/deploy/envs/prod/{{.component}}.yaml'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: garden-prod
+      syncPolicy:
+        syncOptions:
+          - CreateNamespace=true
+          - ApplyOutOfSyncOnly=true

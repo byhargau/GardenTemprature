@@ -1,0 +1,58 @@
+name: db-migrations
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'db/**'
+      - 'deploy/charts/timescaledb/**'
+      - '.github/workflows/db-migrations.yml'
+      - '.github/workflows/_build-push.yml'
+  pull_request:
+    paths:
+      - 'db/**'
+
+permissions:
+  contents: write
+  id-token: write
+  security-events: write
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    services:
+      db:
+        image: timescale/timescaledb:2.15.1-pg16
+        env:
+          POSTGRES_DB: garden
+          POSTGRES_USER: garden
+          POSTGRES_PASSWORD: garden
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U garden"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply migrations against a throwaway TimescaleDB
+        env:
+          PGHOST: localhost
+          PGPORT: '5432'
+          PGDATABASE: garden
+          PGUSER: garden
+          PGPASSWORD: garden
+        run: |
+          sudo apt-get update && sudo apt-get install -y postgresql-client
+          for f in db/init/*.sql; do echo ">> $f"; psql -v ON_ERROR_STOP=1 -f "$f"; done
+
+  image:
+    if: github.event_name == 'push'
+    needs: test
+    uses: ./.github/workflows/_build-push.yml
+    with:
+      component: timescaledb
+      context: db
+      dockerfile: db/Dockerfile
+      ecr_repo: garden-db-migrate
+      env_name: dev
+      tag_path: .migration.image.tag
+    secrets: inherit

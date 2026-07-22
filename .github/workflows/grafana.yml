@@ -1,0 +1,44 @@
+name: grafana
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'grafana/**'
+      - 'deploy/charts/app/**'
+      - '.github/workflows/grafana.yml'
+      - '.github/workflows/_build-push.yml'
+  pull_request:
+    paths:
+      - 'grafana/**'
+
+permissions:
+  contents: write
+  id-token: write
+  security-events: write
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate dashboards are valid JSON
+        run: |
+          for f in grafana/dashboards/*.json; do
+            echo "Checking $f"
+            python -c "import json,sys; json.load(open('$f'))"
+          done
+      - name: Validate image builds
+        run: docker build -f grafana/Dockerfile grafana
+
+  image:
+    if: github.event_name == 'push'
+    needs: verify
+    uses: ./.github/workflows/_build-push.yml
+    with:
+      component: grafana
+      context: grafana
+      dockerfile: grafana/Dockerfile
+      ecr_repo: garden-grafana
+      env_name: dev
+    secrets: inherit

@@ -1,0 +1,108 @@
+services:
+  # Tier C: Unified Storage (PostgreSQL relational + TimescaleDB time-series)
+  timescaledb:
+    image: timescale/timescaledb:2.15.1-pg16
+    container_name: garden-timescaledb
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-garden}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-garden_secret}
+      POSTGRES_DB: ${POSTGRES_DB:-garden}
+    ports:
+      - "5432:5432"
+    volumes:
+      - timescale_data:/var/lib/postgresql/data
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-garden} -d ${POSTGRES_DB:-garden}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks:
+      - garden
+
+  # Tier B: Backend (Spring Boot / Java / Maven)
+  backend:
+    build:
+      context: ./backend
+    container_name: garden-backend
+    restart: unless-stopped
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://timescaledb:5432/${POSTGRES_DB:-garden}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-garden}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-garden_secret}
+    ports:
+      - "8080:8080"
+    networks:
+      - garden
+
+  # Garden Sensors: push a reading per zone to the backend every minute (HTTP POST).
+  sensors:
+    build:
+      context: ./sensors
+    container_name: garden-sensors
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8080
+      INTERVAL_SECONDS: ${SENSOR_INTERVAL_SECONDS:-60}
+      # Device API key of the owning user (defaults to the seeded demo user).
+      API_KEY: ${SENSOR_API_KEY:-gt_demo_device_key}
+    networks:
+      - garden
+
+  # Tier A: Frontend Application
+  frontend:
+    build:
+      context: ./frontend
+    container_name: garden-frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+    networks:
+      - garden
+
+  # Tier D: Operational Dashboard (Grafana) - talks directly to TimescaleDB
+  grafana:
+    image: grafana/grafana:11.1.0
+    container_name: garden-grafana
+    restart: unless-stopped
+    depends_on:
+      timescaledb:
+        condition: service_healthy
+    environment:
+      GF_SECURITY_ADMIN_USER: ${GRAFANA_USER:-admin}
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      # Passed through to alert contact points via provisioning templating
+      GF_DB_USER: ${POSTGRES_USER:-garden}
+      GF_DB_PASSWORD: ${POSTGRES_PASSWORD:-garden_secret}
+      GF_DB_NAME: ${POSTGRES_DB:-garden}
+      # Placeholder defaults keep provisioning valid on first boot; override via
+      # .env to actually deliver phone notifications.
+      TELEGRAM_BOT_TOKEN: ${TELEGRAM_BOT_TOKEN:-000000000:PLACEHOLDER}
+      TELEGRAM_CHAT_ID: ${TELEGRAM_CHAT_ID:-0}
+      DISCORD_WEBHOOK_URL: ${DISCORD_WEBHOOK_URL:-https://discord.com/api/webhooks/000/PLACEHOLDER}
+      ALERT_EMAIL: ${ALERT_EMAIL:-alerts@example.com}
+    ports:
+      - "3001:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
+    networks:
+      - garden
+
+volumes:
+  timescale_data:
+  grafana_data:
+
+networks:
+  garden:
+    driver: bridge

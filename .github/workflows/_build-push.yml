@@ -1,0 +1,131 @@
+# Reusable flow: build a component image, scan it, push it to ECR with an
+# immutable git-SHA tag, generate an SBOM, sign + attest it (keyless Cosign),
+# then bump the tag in the GitOps overlay so Argo CD rolls it out.
+name: build-push
+
+on:
+  workflow_call:
+    inputs:
+      component:   { required: true,  type: string }   # gitops key (backend, ...)
+      context:     { required: true,  type: string }   # docker build context
+      dockerfile:  { required: true,  type: string }
+      ecr_repo:    { required: true,  type: string }   # ECR repository name
+      env_name:    { required: false, type: string, default: dev }
+      tag_path:    { required: false, type: string, default: .image.tag }
+
+permissions:
+  id-token: write        # OIDC federation to AWS + keyless Cosign signing
+  contents: write        # commit the GitOps tag bump
+  security-events: write # upload Trivy SARIF to code scanning
+
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure AWS credentials (OIDC)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Log in to Amazon ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Compute tags
+        id: tags
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          echo "immutable=${{ inputs.env_name }}-$SHA" >> "$GITHUB_OUTPUT"
+          echo "moving=${{ inputs.env_name }}-latest"  >> "$GITHUB_OUTPUT"
+
+      - uses: docker/setup-buildx-action@v3
+
+      # 1) Build locally first so we can scan BEFORE anything is pushed.
+      - name: Build (load for scanning)
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          load: true
+          push: false
+          tags: local/scan:${{ inputs.component }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Scan image (report → SARIF)
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: local/scan:${{ inputs.component }}
+          format: sarif
+          output: trivy-image.sarif
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+
+      - name: Upload image scan to code scanning
+        if: always()
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: trivy-image.sarif
+          category: trivy-image-${{ inputs.component }}
+
+      - name: Gate on CRITICAL/HIGH vulnerabilities
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          image-ref: local/scan:${{ inputs.component }}
+          format: table
+          ignore-unfixed: true
+          severity: CRITICAL,HIGH
+          exit-code: '1'
+
+      # 2) Push (buildx reuses the cached layers from the build above).
+      - name: Push to ECR
+        id: push
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ inputs.context }}
+          file: ${{ inputs.dockerfile }}
+          push: true
+          provenance: false
+          tags: |
+            ${{ steps.ecr.outputs.registry }}/${{ inputs.ecr_repo }}:${{ steps.tags.outputs.immutable }}
+            ${{ steps.ecr.outputs.registry }}/${{ inputs.ecr_repo }}:${{ steps.tags.outputs.moving }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # 3) Supply-chain: SBOM + keyless signature + SBOM attestation on the digest.
+      - name: Generate SBOM (SPDX)
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ steps.ecr.outputs.registry }}/${{ inputs.ecr_repo }}@${{ steps.push.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: true
+
+      - name: Install Cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign image and attest SBOM (keyless)
+        env:
+          REF: ${{ steps.ecr.outputs.registry }}/${{ inputs.ecr_repo }}@${{ steps.push.outputs.digest }}
+        run: |
+          cosign sign --yes "$REF"
+          cosign attest --yes --predicate sbom.spdx.json --type spdxjson "$REF"
+
+      # 4) GitOps: bump the image tag so Argo CD picks up the new digest.
+      - name: Bump GitOps image tag
+        run: |
+          sudo curl -sL https://github.com/mikefarah/yq/releases/latest/download/yq_linux_amd64 \
+            -o /usr/local/bin/yq && sudo chmod +x /usr/local/bin/yq
+          FILE="deploy/envs/${{ inputs.env_name }}/${{ inputs.component }}.yaml"
+          yq -i '${{ inputs.tag_path }} = "${{ steps.tags.outputs.immutable }}"' "$FILE"
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add "$FILE"
+          git commit -m "ci(${{ inputs.component }}): ${{ inputs.env_name }} -> ${{ steps.tags.outputs.immutable }} [skip ci]" \
+            || { echo "no changes"; exit 0; }
+          git push

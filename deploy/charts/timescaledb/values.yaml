@@ -1,0 +1,38 @@
+image:
+  repository: timescale/timescaledb
+  tag: "2.15.1-pg16"
+  pullPolicy: IfNotPresent
+
+database: garden
+
+# Credentials come from AWS Secrets Manager via External Secrets Operator.
+# The resulting k8s Secret must expose keys: username, password.
+externalSecret:
+  enabled: true
+  secretName: timescaledb-credentials
+  secretStoreRef:
+    name: aws-secrets-manager
+    kind: ClusterSecretStore
+  remoteKey: garden/timescaledb        # AWS Secrets Manager secret id
+
+persistence:
+  size: 20Gi
+  storageClass: gp3                    # EBS CSI on AWS
+
+resources:
+  requests:
+    cpu: 250m
+    memory: 512Mi
+  limits:
+    cpu: "2"
+    memory: 2Gi
+
+service:
+  port: 5432
+
+# Schema migration Job (Argo CD PreSync hook). Image built by the db pipeline.
+migration:
+  enabled: true
+  image:
+    repository: ""                     # e.g. <ecr>/garden-db-migrate
+    tag: "latest"

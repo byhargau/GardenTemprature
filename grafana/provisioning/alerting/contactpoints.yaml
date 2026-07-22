@@ -1,0 +1,28 @@
+apiVersion: 1
+
+# Automated Alerting: phone notifications for extreme heat / frost.
+# Values come from environment (see .env). Placeholder defaults keep this valid
+# on first boot; set real credentials in .env to actually deliver alerts.
+contactPoints:
+  - orgId: 1
+    name: Garden Alerts
+    receivers:
+      - uid: garden-telegram
+        type: telegram
+        disableResolveMessage: false
+        settings:
+          bottoken: $TELEGRAM_BOT_TOKEN
+          chatid: $TELEGRAM_CHAT_ID
+          message: "{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}"
+      - uid: garden-discord
+        type: discord
+        disableResolveMessage: false
+        settings:
+          url: $DISCORD_WEBHOOK_URL
+          message: "{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}"
+      - uid: garden-email
+        type: email
+        disableResolveMessage: false
+        settings:
+          addresses: $ALERT_EMAIL
+          singleEmail: true

@@ -1,0 +1,50 @@
+# Backend (Spring Boot) — base values for the generic 'app' chart.
+nameOverride: backend
+containerPort: 8080
+service:
+  enabled: true
+  port: 8080
+  targetPort: 8080
+route:
+  enabled: false          # internal; the frontend proxies /api to it
+
+config:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://timescaledb:5432/garden
+
+externalSecret:
+  enabled: true
+  data:
+    - secretKey: SPRING_DATASOURCE_USERNAME
+      remoteRef: { key: garden/timescaledb, property: username }
+    - secretKey: SPRING_DATASOURCE_PASSWORD
+      remoteRef: { key: garden/timescaledb, property: password }
+
+readinessProbe:
+  httpGet: { path: /actuator/health, port: http }
+  initialDelaySeconds: 20
+  periodSeconds: 10
+livenessProbe:
+  httpGet: { path: /actuator/health, port: http }
+  initialDelaySeconds: 40
+  periodSeconds: 15
+
+resources:
+  requests: { cpu: 250m, memory: 512Mi }
+  limits: { cpu: "1", memory: 1Gi }
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+# Only the frontend (proxy) and the sensors may reach the backend API.
+networkPolicy:
+  enabled: true
+  ingressFrom:
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: frontend
+    - podSelector:
+        matchLabels:
+          app.kubernetes.io/name: sensors

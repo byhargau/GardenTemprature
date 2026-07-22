@@ -1,0 +1,201 @@
+{
+  "annotations": { "list": [] },
+  "editable": true,
+  "fiscalYearStartMonth": 0,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "liveNow": false,
+  "refresh": "1m",
+  "schemaVersion": 39,
+  "tags": ["garden", "temperature", "timescaledb"],
+  "templating": {
+    "list": [
+      {
+        "name": "zone",
+        "label": "Zone",
+        "type": "query",
+        "datasource": { "type": "postgres", "uid": "timescaledb" },
+        "query": "SELECT name AS __text, id AS __value FROM zones ORDER BY name",
+        "multi": true,
+        "includeAll": true,
+        "allValue": null,
+        "refresh": 2,
+        "sort": 1
+      }
+    ]
+  },
+  "time": { "from": "now-7d", "to": "now" },
+  "timepicker": {},
+  "timezone": "",
+  "title": "Garden Zonal Temperature",
+  "uid": "garden-thermal",
+  "version": 1,
+  "panels": [
+    {
+      "id": 1,
+      "title": "Zone Temperature Timeline",
+      "type": "timeseries",
+      "datasource": { "type": "postgres", "uid": "timescaledb" },
+      "gridPos": { "h": 9, "w": 16, "x": 0, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "custom": {
+            "drawStyle": "line",
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "spanNulls": true,
+            "thresholdsStyle": { "mode": "dashed" }
+          },
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue",  "value": null },
+              { "color": "green", "value": 10 },
+              { "color": "red",   "value": 28 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["min", "mean", "max"] }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "datasource": { "type": "postgres", "uid": "timescaledb" },
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(time, $__interval), z.name AS metric, avg(temperature) AS temp FROM surface_temperatures s JOIN zones z ON z.id = s.zone_id WHERE $__timeFilter(time) AND s.zone_id IN ($zone) GROUP BY 1, z.name ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Current Zone Status",
+      "type": "stat",
+      "datasource": { "type": "postgres", "uid": "timescaledb" },
+      "gridPos": { "h": 9, "w": 8, "x": 16, "y": 0 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue",  "value": null },
+              { "color": "green", "value": 10 },
+              { "color": "red",   "value": 28 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "graphMode": "area",
+        "textMode": "value_and_name",
+        "reduceOptions": { "calcs": ["lastNotNull"], "fields": "", "values": false }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "datasource": { "type": "postgres", "uid": "timescaledb" },
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(time, '15m'), z.name AS metric, avg(temperature) AS temp FROM surface_temperatures s JOIN zones z ON z.id = s.zone_id WHERE $__timeFilter(time) AND s.zone_id IN ($zone) GROUP BY 1, z.name ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Color-Coded Zone Timeline (Frost / Optimal / Heat Stress)",
+      "type": "state-timeline",
+      "datasource": { "type": "postgres", "uid": "timescaledb" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 9 },
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "custom": { "fillOpacity": 90, "lineWidth": 0 },
+          "color": { "mode": "thresholds" },
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              { "color": "blue",  "value": null },
+              { "color": "green", "value": 10 },
+              { "color": "red",   "value": 28 }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "mergeValues": false,
+        "showValue": "never",
+        "rowHeight": 0.9,
+        "legend": { "displayMode": "list", "placement": "bottom" }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "datasource": { "type": "postgres", "uid": "timescaledb" },
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(time, '1h'), z.name AS metric, avg(temperature) AS temp FROM surface_temperatures s JOIN zones z ON z.id = s.zone_id WHERE $__timeFilter(time) AND s.zone_id IN ($zone) GROUP BY 1, z.name ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Temperature Distribution Heatmap",
+      "type": "heatmap",
+      "datasource": { "type": "postgres", "uid": "timescaledb" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 18 },
+      "options": {
+        "calculate": true,
+        "calculation": { "yBuckets": { "mode": "size", "value": "2" } },
+        "color": { "mode": "scheme", "scheme": "RdYlBu", "reverse": true, "steps": 64 },
+        "yAxis": { "unit": "celsius", "decimals": 0 },
+        "cellGap": 1,
+        "tooltip": { "show": true, "yHistogram": true }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "datasource": { "type": "postgres", "uid": "timescaledb" },
+          "rawQuery": true,
+          "rawSql": "SELECT $__timeGroupAlias(time, '1h'), avg(temperature) AS temp FROM surface_temperatures s WHERE $__timeFilter(time) AND s.zone_id IN ($zone) GROUP BY 1 ORDER BY 1"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Daily Avg / Min / Max (7-day moving average via continuous aggregate)",
+      "type": "timeseries",
+      "datasource": { "type": "postgres", "uid": "timescaledb" },
+      "gridPos": { "h": 9, "w": 24, "x": 0, "y": 27 },
+      "fieldConfig": {
+        "defaults": { "unit": "celsius", "custom": { "drawStyle": "line", "lineWidth": 2, "fillOpacity": 5 } },
+        "overrides": []
+      },
+      "options": {
+        "tooltip": { "mode": "multi", "sort": "desc" },
+        "legend": { "displayMode": "table", "placement": "bottom", "calcs": ["min", "mean", "max"] }
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "format": "time_series",
+          "datasource": { "type": "postgres", "uid": "timescaledb" },
+          "rawQuery": true,
+          "rawSql": "SELECT bucket AS time, 'avg' AS metric, avg(avg_temp) AS v FROM zone_daily_stats WHERE $__timeFilter(bucket) AND zone_id IN ($zone) GROUP BY bucket UNION ALL SELECT bucket, 'min', min(min_temp) FROM zone_daily_stats WHERE $__timeFilter(bucket) AND zone_id IN ($zone) GROUP BY bucket UNION ALL SELECT bucket, 'max', max(max_temp) FROM zone_daily_stats WHERE $__timeFilter(bucket) AND zone_id IN ($zone) GROUP BY bucket ORDER BY 1"
+        }
+      ]
+    }
+  ]
+}

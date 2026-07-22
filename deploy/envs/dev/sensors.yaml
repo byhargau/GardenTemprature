@@ -1,0 +1,9 @@
+# DEV overlay — sensors.
+image:
+  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-sensors
+  tag: dev-latest
+env:
+  - name: BACKEND_URL
+    value: http://backend:8080
+  - name: INTERVAL_SECONDS
+    value: "60"
