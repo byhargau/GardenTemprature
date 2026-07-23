@@ -15,9 +15,17 @@ externalSecret:
     kind: ClusterSecretStore
   remoteKey: garden/timescaledb        # AWS Secrets Manager secret id
 
+# Local/dev alternative to External Secrets: create the credentials Secret
+# (named by externalSecret.secretName) directly from these values. Set
+# externalSecret.enabled=false and plainSecret.enabled=true for plain k8s.
+plainSecret:
+  enabled: false
+  username: garden
+  password: garden_secret
+
 persistence:
   size: 20Gi
-  storageClass: gp3                    # EBS CSI on AWS
+  storageClass: standard               # default provisioner on kind/minikube; use gp3 on AWS EBS
 
 resources:
   requests:

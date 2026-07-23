@@ -1,0 +1,18 @@
+# LOCAL overlay — timescaledb (plain Secret + local storage).
+persistence:
+  size: 5Gi
+  storageClass: standard      # default provisioner on kind/minikube
+externalSecret:
+  enabled: false
+plainSecret:
+  enabled: true
+  username: garden
+  password: garden_secret
+migration:
+  enabled: true
+  image:
+    repository: ghcr.io/byhargau/garden-db-migrate
+    tag: local
+resources:
+  requests: { cpu: 100m, memory: 256Mi }
+  limits: { cpu: "1", memory: 1Gi }

@@ -1,4 +1,4 @@
-# Reusable flow: build a component image, scan it, push it to ECR with an
+# Reusable flow: build a component image, scan it, push it to GHCR with an
 # immutable git-SHA tag, generate an SBOM, sign + attest it (keyless Cosign),
 # then bump the tag in the GitOps overlay so Argo CD rolls it out.
 name: build-push
@@ -9,13 +9,14 @@ on:
       component:   { required: true,  type: string }   # gitops key (backend, ...)
       context:     { required: true,  type: string }   # docker build context
       dockerfile:  { required: true,  type: string }
-      ecr_repo:    { required: true,  type: string }   # ECR repository name
+      image:       { required: true,  type: string }   # full image path, e.g. ghcr.io/owner/garden-backend
       env_name:    { required: false, type: string, default: dev }
       tag_path:    { required: false, type: string, default: .image.tag }
 
 permissions:
-  id-token: write        # OIDC federation to AWS + keyless Cosign signing
   contents: write        # commit the GitOps tag bump
+  packages: write        # push images to GHCR
+  id-token: write        # keyless Cosign signing
   security-events: write # upload Trivy SARIF to code scanning
 
 jobs:
@@ -26,15 +27,12 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Configure AWS credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
         with:
-          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
-          aws-region: ${{ vars.AWS_REGION }}
-
-      - name: Log in to Amazon ECR
-        id: ecr
-        uses: aws-actions/amazon-ecr-login@v2
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Compute tags
         id: tags
@@ -83,7 +81,7 @@ jobs:
           exit-code: '1'
 
       # 2) Push (buildx reuses the cached layers from the build above).
-      - name: Push to ECR
+      - name: Push to GHCR
         id: push
         uses: docker/build-push-action@v6
         with:
@@ -92,8 +90,8 @@ jobs:
           push: true
           provenance: false
           tags: |
-            ${{ steps.ecr.outputs.registry }}/${{ inputs.ecr_repo }}:${{ steps.tags.outputs.immutable }}
-            ${{ steps.ecr.outputs.registry }}/${{ inputs.ecr_repo }}:${{ steps.tags.outputs.moving }}
+            ${{ inputs.image }}:${{ steps.tags.outputs.immutable }}
+            ${{ inputs.image }}:${{ steps.tags.outputs.moving }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -101,7 +99,7 @@ jobs:
       - name: Generate SBOM (SPDX)
         uses: anchore/sbom-action@v0
         with:
-          image: ${{ steps.ecr.outputs.registry }}/${{ inputs.ecr_repo }}@${{ steps.push.outputs.digest }}
+          image: ${{ inputs.image }}@${{ steps.push.outputs.digest }}
           format: spdx-json
           output-file: sbom.spdx.json
           upload-artifact: true
@@ -111,7 +109,7 @@ jobs:
 
       - name: Sign image and attest SBOM (keyless)
         env:
-          REF: ${{ steps.ecr.outputs.registry }}/${{ inputs.ecr_repo }}@${{ steps.push.outputs.digest }}
+          REF: ${{ inputs.image }}@${{ steps.push.outputs.digest }}
         run: |
           cosign sign --yes "$REF"
           cosign attest --yes --predicate sbom.spdx.json --type spdxjson "$REF"

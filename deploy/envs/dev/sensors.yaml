@@ -1,6 +1,6 @@
 # DEV overlay — sensors.
 image:
-  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-sensors
+  repository: ghcr.io/byhargau/garden-sensors
   tag: dev-latest
 env:
   - name: BACKEND_URL

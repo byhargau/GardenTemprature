@@ -24,6 +24,9 @@ dockerprobe.txt
 .vscode/
 *.iml
 
+# Cursor rules / local AI context (not shared in repo)
+.cursor/
+
 # OS
 .DS_Store
 Thumbs.db

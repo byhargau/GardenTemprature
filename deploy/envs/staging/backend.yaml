@@ -1,6 +1,6 @@
 # STAGING overlay — backend.
 image:
-  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-backend
+  repository: ghcr.io/byhargau/garden-backend
   tag: staging-latest
 env:
   - name: SPRING_PROFILES_ACTIVE

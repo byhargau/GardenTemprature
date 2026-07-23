@@ -1,6 +1,6 @@
 # DEV overlay — backend. CI bumps image.tag on merge to main.
 image:
-  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-backend
+  repository: ghcr.io/byhargau/garden-backend
   tag: dev-latest
 env:
   - name: SPRING_PROFILES_ACTIVE

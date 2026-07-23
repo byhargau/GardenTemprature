@@ -24,6 +24,15 @@ route:
   host: ""
   tls: true
 
+# Kubernetes Ingress — vanilla-k8s alternative to the OpenShift Route above.
+# Enable this (and disable route) when running on plain Kubernetes.
+ingress:
+  enabled: false
+  className: nginx
+  host: ""
+  tls: false
+  annotations: {}
+
 env: []                     # list of {name, value}
 envFrom: []                 # list of {secretRef|configMapRef: {name}}
 
@@ -60,10 +69,14 @@ nodeSelector: {}
 tolerations: []
 affinity: {}
 
-# Runtime hardening (OpenShift restricted-v2 compatible). UID is intentionally
-# left unset so the platform SCC assigns one from the namespace range.
+# Runtime hardening. On OpenShift the SCC assigns a UID automatically; on plain
+# Kubernetes there is no SCC, so we set an explicit non-root UID/fsGroup here.
+# Components whose image needs a different user (e.g. grafana=472) or root
+# (stock nginx frontend) override this in their own values.
 podSecurityContext:
   runAsNonRoot: true
+  runAsUser: 1000
+  fsGroup: 1000
   seccompProfile:
     type: RuntimeDefault
 securityContext:

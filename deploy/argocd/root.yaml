@@ -2,22 +2,22 @@
 # manage the AppProject + ApplicationSet (which in turn manage every
 # component in every environment).
 #
-#   oc apply -f deploy/argocd/root.yaml
+#   kubectl apply -f deploy/argocd/root.yaml
 #
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: garden-bootstrap
-  namespace: openshift-gitops
+  namespace: argocd
 spec:
   project: default
   source:
-    repoURL: https://github.com/your-org/tempraturews.git
+    repoURL: https://github.com/byhargau/GardenTemprature.git
     targetRevision: main
     path: deploy/argocd
   destination:
     server: https://kubernetes.default.svc
-    namespace: openshift-gitops
+    namespace: argocd
   syncPolicy:
     automated:
       prune: true

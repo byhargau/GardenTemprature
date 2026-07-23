@@ -1,0 +1,18 @@
+# LOCAL overlay — backend (vanilla k8s / kind, no External Secrets).
+image:
+  repository: ghcr.io/byhargau/garden-backend
+  tag: local
+env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: "default"
+# Plain (non-secret) local DB creds via ConfigMap instead of External Secrets.
+config:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://timescaledb:5432/garden
+  SPRING_DATASOURCE_USERNAME: garden
+  SPRING_DATASOURCE_PASSWORD: garden_secret
+externalSecret:
+  enabled: false
+autoscaling:
+  enabled: false        # no metrics-server on a bare kind cluster
+networkPolicy:
+  enabled: false        # kind's default CNI doesn't enforce NetworkPolicies

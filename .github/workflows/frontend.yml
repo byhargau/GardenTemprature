@@ -14,6 +14,7 @@ on:
 
 permissions:
   contents: write
+  packages: write
   id-token: write
   security-events: write
 
@@ -33,6 +34,6 @@ jobs:
       component: frontend
       context: frontend
       dockerfile: frontend/Dockerfile
-      ecr_repo: garden-frontend
+      image: ghcr.io/byhargau/garden-frontend
       env_name: dev
     secrets: inherit

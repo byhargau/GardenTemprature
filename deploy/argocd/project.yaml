@@ -2,12 +2,16 @@ apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
   name: garden
-  namespace: openshift-gitops
+  namespace: argocd
 spec:
   description: GardenThermal application project
   sourceRepos:
-    - https://github.com/your-org/tempraturews.git
+    - https://github.com/byhargau/GardenTemprature.git
   destinations:
+    - server: https://kubernetes.default.svc
+      namespace: garden-local
+    - server: https://kubernetes.default.svc
+      namespace: garden-pi
     - server: https://kubernetes.default.svc
       namespace: garden-dev
     - server: https://kubernetes.default.svc

@@ -1,0 +1,14 @@
+# PI overlay — sensors (plain env, no External Secrets).
+image:
+  repository: ghcr.io/byhargau/garden-sensors
+  tag: pi
+# NOTE: env is a list, so it fully replaces the base env — keep all three keys.
+env:
+  - name: BACKEND_URL
+    value: http://backend:8080
+  - name: INTERVAL_SECONDS
+    value: "60"
+  - name: API_KEY
+    value: gt_demo_device_key
+externalSecret:
+  enabled: false

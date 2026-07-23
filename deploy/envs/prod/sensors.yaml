@@ -1,6 +1,6 @@
 # PROD overlay — sensors. In production real ESP32 hardware posts directly,
 # so the software simulator is usually disabled (scale to 0) in prod.
 image:
-  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-sensors
+  repository: ghcr.io/byhargau/garden-sensors
   tag: "1.0.0"
 replicaCount: 0

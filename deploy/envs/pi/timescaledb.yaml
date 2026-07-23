@@ -1,0 +1,18 @@
+# PI overlay — timescaledb (k3s local-path storage on the NVMe SSD + plain Secret).
+persistence:
+  size: 20Gi
+  storageClass: local-path     # k3s default provisioner (writes under /var/lib/rancher/k3s)
+externalSecret:
+  enabled: false
+plainSecret:
+  enabled: true
+  username: garden
+  password: garden_secret
+migration:
+  enabled: true
+  image:
+    repository: ghcr.io/byhargau/garden-db-migrate
+    tag: pi
+resources:
+  requests: { cpu: 150m, memory: 384Mi }
+  limits: { cpu: "2", memory: 1536Mi }

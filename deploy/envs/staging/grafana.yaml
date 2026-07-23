@@ -1,6 +1,6 @@
 # STAGING overlay — grafana.
 image:
-  repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-grafana
+  repository: ghcr.io/byhargau/garden-grafana
   tag: staging-latest
 route:
   host: grafana-staging.example.com

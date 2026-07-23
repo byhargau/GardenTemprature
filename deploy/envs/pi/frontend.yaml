@@ -1,0 +1,19 @@
+# PI overlay — frontend (stock nginx, exposed via k3s Traefik ingress).
+image:
+  repository: ghcr.io/byhargau/garden-frontend
+  tag: pi
+route:
+  enabled: false
+ingress:
+  enabled: true
+  className: traefik            # k3s bundles Traefik as the default ingress
+  # REPLACE 192.168.1.100 with your Pi's LAN IP (nip.io resolves *.<ip>.nip.io -> <ip>).
+  host: garden.192.168.1.100.nip.io
+  tls: false
+# Stock nginx binds :80 and needs root; relax the chart's non-root default here.
+podSecurityContext:
+  runAsNonRoot: false
+  runAsUser: 0
+  fsGroup: 0
+autoscaling:
+  enabled: false

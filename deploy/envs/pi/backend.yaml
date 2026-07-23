@@ -1,0 +1,18 @@
+# PI overlay — backend (Raspberry Pi 5 + k3s, arm64, no External Secrets).
+image:
+  repository: ghcr.io/byhargau/garden-backend
+  tag: pi
+env:
+  - name: SPRING_PROFILES_ACTIVE
+    value: "default"
+# Plain (non-secret) local DB creds via ConfigMap instead of External Secrets.
+config:
+  SPRING_DATASOURCE_URL: jdbc:postgresql://timescaledb:5432/garden
+  SPRING_DATASOURCE_USERNAME: garden
+  SPRING_DATASOURCE_PASSWORD: garden_secret
+externalSecret:
+  enabled: false
+autoscaling:
+  enabled: false        # no metrics-server on a bare k3s node by default
+networkPolicy:
+  enabled: false        # k3s default CNI (flannel) doesn't enforce NetworkPolicies

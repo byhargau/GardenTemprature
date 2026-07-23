@@ -1,0 +1,18 @@
+# LOCAL overlay — frontend (stock nginx, exposed via Ingress).
+image:
+  repository: ghcr.io/byhargau/garden-frontend
+  tag: local
+route:
+  enabled: false
+ingress:
+  enabled: true
+  className: nginx
+  host: garden.127.0.0.1.nip.io
+  tls: false
+# Stock nginx binds :80 and needs root; relax the chart's non-root default here.
+podSecurityContext:
+  runAsNonRoot: false
+  runAsUser: 0
+  fsGroup: 0
+autoscaling:
+  enabled: false

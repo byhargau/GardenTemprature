@@ -1,0 +1,52 @@
+# Raspberry Pi (k3s) ApplicationSet — auto-synced into the garden-pi namespace.
+# Same component matrix as garden-local, targeting the 'pi' env overlays.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: garden-pi
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - matrix:
+        generators:
+          - list:
+              elements:
+                - { component: backend,     chart: deploy/charts/app }
+                - { component: frontend,    chart: deploy/charts/app }
+                - { component: sensors,     chart: deploy/charts/app }
+                - { component: grafana,     chart: deploy/charts/app }
+                - { component: timescaledb, chart: deploy/charts/timescaledb }
+          - list:
+              elements:
+                - { env: pi, namespace: garden-pi }
+  template:
+    metadata:
+      name: '{{.component}}-{{.env}}'
+      labels:
+        garden.component: '{{.component}}'
+        garden.env: '{{.env}}'
+    spec:
+      project: garden
+      sources:
+        - repoURL: &repo https://github.com/byhargau/GardenTemprature.git
+          targetRevision: main
+          ref: values
+        - repoURL: *repo
+          targetRevision: main
+          path: '{{.chart}}'
+          helm:
+            valueFiles:
+              - '$values/deploy/values/{{.component}}.yaml'
+              - '$values/deploy/envs/{{.env}}/{{.component}}.yaml'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{.namespace}}'
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        syncOptions:
+          - CreateNamespace=true
+          - ApplyOutOfSyncOnly=true

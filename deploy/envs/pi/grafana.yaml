@@ -1,0 +1,29 @@
+# PI overlay — grafana (k3s Traefik ingress + plain config, no External Secrets).
+image:
+  repository: ghcr.io/byhargau/garden-grafana
+  tag: pi
+route:
+  enabled: false
+ingress:
+  enabled: true
+  className: traefik
+  # REPLACE 192.168.1.100 with your Pi's LAN IP.
+  host: grafana.192.168.1.100.nip.io
+  tls: false
+externalSecret:
+  enabled: false
+# Local (non-secret) values. Change the admin password if you like.
+config:
+  GF_SECURITY_ADMIN_USER: admin
+  GF_SECURITY_ADMIN_PASSWORD: admin
+  GF_DB_USER: garden
+  GF_DB_PASSWORD: garden_secret
+  GF_DB_NAME: garden
+  TELEGRAM_BOT_TOKEN: "000000000:PLACEHOLDER"
+  TELEGRAM_CHAT_ID: "0"
+  DISCORD_WEBHOOK_URL: "https://discord.com/api/webhooks/000/PLACEHOLDER"
+  ALERT_EMAIL: "alerts@example.com"
+# The official grafana image runs as uid 472.
+podSecurityContext:
+  runAsUser: 472
+  fsGroup: 472

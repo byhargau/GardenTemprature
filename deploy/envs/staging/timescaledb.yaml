@@ -4,5 +4,5 @@ persistence:
 migration:
   enabled: true
   image:
-    repository: 000000000000.dkr.ecr.eu-central-1.amazonaws.com/garden-db-migrate
+    repository: ghcr.io/byhargau/garden-db-migrate
     tag: staging-latest
