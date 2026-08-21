@@ -12,7 +12,13 @@ contactPoints:
         disableResolveMessage: false
         settings:
           bottoken: $TELEGRAM_BOT_TOKEN
-          chatid: $TELEGRAM_CHAT_ID
+          # Force the Chat ID to be read as a string. Grafana provisioning
+          # JSON-parses interpolated env values, so a numeric Chat ID becomes an
+          # integer and fails validation because the Telegram contact point
+          # requires a string (grafana/grafana#69950). Wrapping the interpolated
+          # value in literal double quotes makes Grafana parse it as a JSON
+          # string, which works for both numeric and non-numeric Chat IDs.
+          chatid: '"$TELEGRAM_CHAT_ID"'
           message: "{{ range .Alerts }}{{ .Annotations.summary }}\n{{ end }}"
       - uid: garden-discord
         type: discord
